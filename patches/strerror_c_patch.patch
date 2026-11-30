@@ -1,0 +1,37 @@
+diff --git a/src/port/strerror.c b/src/port/strerror.c
+index f074651..6458ee5 100644
+--- a/src/port/strerror.c
++++ b/src/port/strerror.c
+@@ -57,6 +57,32 @@ pg_strerror_r(int errnum, char *buf, size_t buflen)
+ 	/* Try the platform's strerror_r(), or maybe just strerror() */
+ 	str = gnuish_strerror_r(errnum, buf, buflen);
+ 
++#ifdef __MVS__
++
++	/*
++	 * z/OS messages look like "EDC5129I No such file or directory."; strip
++	 * the message-id prefix and the trailing period to match other platforms.
++	 */
++	if (str != NULL && strncmp(str, "EDC", 3) == 0 &&
++		str[3] >= '0' && str[3] <= '9' && str[4] >= '0' && str[4] <= '9' &&
++		str[5] >= '0' && str[5] <= '9' && str[6] >= '0' && str[6] <= '9' &&
++		str[7] != '\0' && str[8] == ' ')
++	{
++		size_t		len;
++
++		if (str != buf)
++			strlcpy(buf, str, buflen);
++		if (strlen(buf) > 9)
++		{
++			memmove(buf, buf + 9, strlen(buf + 9) + 1);
++			len = strlen(buf);
++			if (len > 0 && buf[len - 1] == '.')
++				buf[len - 1] = '\0';
++			str = buf;
++		}
++	}
++#endif
++
+ 	/*
+ 	 * Some strerror()s return an empty string for out-of-range errno.  This
+ 	 * is ANSI C spec compliant, but not exactly useful.  Also, we may get

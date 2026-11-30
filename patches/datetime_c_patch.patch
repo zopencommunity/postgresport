@@ -1,0 +1,53 @@
+diff --git a/src/backend/utils/adt/datetime.c b/src/backend/utils/adt/datetime.c
+index 793d8a9..35e430d 100644
+--- a/src/backend/utils/adt/datetime.c
++++ b/src/backend/utils/adt/datetime.c
+@@ -3279,7 +3279,7 @@ DecodeSpecial(int field, const char *lowtoken, int *val)
+  * the zone name or the abbreviation's underlying zone.
+  */
+ int
+-DecodeTimezoneName(const char *tzname, int *offset, pg_tz **tz)
++DecodeTimezoneName(const char *tzname_, int *offset, pg_tz **tz)
+ {
+ 	char	   *lowzone;
+ 	int			dterr,
+@@ -3296,8 +3296,8 @@ DecodeTimezoneName(const char *tzname, int *offset, pg_tz **tz)
+ 	 */
+ 
+ 	/* DecodeTimezoneAbbrev requires lowercase input */
+-	lowzone = downcase_truncate_identifier(tzname,
+-										   strlen(tzname),
++	lowzone = downcase_truncate_identifier(tzname_,
++										   strlen(tzname_),
+ 										   false);
+ 
+ 	dterr = DecodeTimezoneAbbrev(0, lowzone, &type, offset, tz, &extra);
+@@ -3317,11 +3317,11 @@ DecodeTimezoneName(const char *tzname, int *offset, pg_tz **tz)
+ 	else
+ 	{
+ 		/* try it as a full zone name */
+-		*tz = pg_tzset(tzname);
++		*tz = pg_tzset(tzname_);
+ 		if (*tz == NULL)
+ 			ereport(ERROR,
+ 					(errcode(ERRCODE_INVALID_PARAMETER_VALUE),
+-					 errmsg("time zone \"%s\" not recognized", tzname)));
++					 errmsg("time zone \"%s\" not recognized", tzname_)));
+ 		return TZNAME_ZONE;
+ 	}
+ }
+@@ -3334,12 +3334,12 @@ DecodeTimezoneName(const char *tzname, int *offset, pg_tz **tz)
+  * result in all cases.
+  */
+ pg_tz *
+-DecodeTimezoneNameToTz(const char *tzname)
++DecodeTimezoneNameToTz(const char *tzname_)
+ {
+ 	pg_tz	   *result;
+ 	int			offset;
+ 
+-	if (DecodeTimezoneName(tzname, &offset, &result) == TZNAME_FIXED_OFFSET)
++	if (DecodeTimezoneName(tzname_, &offset, &result) == TZNAME_FIXED_OFFSET)
+ 	{
+ 		/* fixed-offset abbreviation, get a pg_tz descriptor for that */
+ 		result = pg_tzset_offset(-offset);	/* flip to POSIX sign convention */

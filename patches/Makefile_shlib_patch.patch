@@ -1,5 +1,5 @@
 diff --git a/src/Makefile.shlib b/src/Makefile.shlib
-index fa81f6f..e58220e 100644
+index fa81f6f..daae26d 100644
 --- a/src/Makefile.shlib
 +++ b/src/Makefile.shlib
 @@ -183,6 +183,13 @@ ifeq ($(PORTNAME), linux)
@@ -16,7 +16,7 @@ index fa81f6f..e58220e 100644
  ifeq ($(PORTNAME), solaris)
    LINK.shared		= $(COMPILER) -shared
    ifdef soname
-@@ -256,9 +263,32 @@ endif #haslibarule
+@@ -256,9 +263,54 @@ endif #haslibarule
  
  ifeq (,$(filter cygwin win32,$(PORTNAME)))
  
@@ -43,11 +43,33 @@ index fa81f6f..e58220e 100644
 +	fi
 +endif
 +
++# Modules loaded by the backend link against the postgres executable's
++# side deck instead of embedding every backend object file.
++# They must not link the frontend libpgcommon/libpgport/*_shlib from $(LIBS):
++# those define their own palloc/pfree/pg_malloc, which would replace the
++# backend's memory-context allocator inside the module. Use the server-side
++# *_srv libraries instead.  Modules that also link libpq (SHLIB_LINK_INTERNAL
++# non-empty) also need the frontend pg_encoding_to_char/pg_char_to_encoding
++# and the frontend link canary that libpq uses; take only those two objects,
++# which define no allocator.
++ifneq (,$(filter src/backend/% src/pl/% src/test/% contrib/%,$(subdir)))
++zos_shlib_dep =
++zos_shlib_objs = $(top_builddir)/src/backend/postgres.x
++zos_shlib_libs = -L$(top_builddir)/src/common -lpgcommon_srv -L$(top_builddir)/src/port -lpgport_srv -lzoslib -lzoslib-supp -lz
++ifneq (,$(strip $(SHLIB_LINK_INTERNAL)))
++zos_shlib_objs += $(top_builddir)/src/common/encnames_shlib.o $(top_builddir)/src/common/link-canary_shlib.o
++endif
++else
++zos_shlib_dep = allobjfiles.txt
++zos_shlib_objs = @$(top_srcdir)/allobjfiles.txt
++zos_shlib_libs = $(LIBS)
++endif
++
  # Normal case
 -$(shlib): $(OBJS) | $(SHLIB_PREREQS)
 -	$(LINK.shared) -o $@ $(OBJS) $(LDFLAGS) $(LDFLAGS_SL) $(SHLIB_LINK)
-+$(shlib): $(OBJS) | $(SHLIB_PREREQS) allobjfiles.txt
-+	$(LINK.shared) -o $@ $(OBJS) @$(top_srcdir)/allobjfiles.txt $(LIBS) $(LDFLAGS) $(LDFLAGS_SL) $(SHLIB_LINK) $(SHLIB_LINK_INTERNAL) -Wl,-bMSGLEVEL=8
++$(shlib): $(OBJS) | $(SHLIB_PREREQS) $(zos_shlib_dep)
++	$(LINK.shared) -o $@ $(OBJS) $(zos_shlib_objs) $(zos_shlib_libs) $(LDFLAGS) $(LDFLAGS_SL) $(SHLIB_LINK) $(SHLIB_LINK_INTERNAL) -Wl,-bMSGLEVEL=8
  ifdef shlib_major
  # If we're using major and minor versions, then make a symlink to major-version-only.
  ifneq ($(shlib), $(shlib_major))

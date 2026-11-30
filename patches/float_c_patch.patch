@@ -1,0 +1,39 @@
+diff --git a/src/backend/utils/adt/float.c b/src/backend/utils/adt/float.c
+index 6d20ae0..9924aef 100644
+--- a/src/backend/utils/adt/float.c
++++ b/src/backend/utils/adt/float.c
+@@ -210,6 +210,12 @@ float4in_internal(char *num, char **endptr_p,
+ 	errno = 0;
+ 	val = strtof(num, &endptr);
+ 
++#ifdef __MVS__
++	/* z/OS strtof() drops the sign of a negative zero; restore it */
++	if (val == 0.0f && endptr != num && *num == '-')
++		val = -0.0f;
++#endif
++
+ 	/* did we not see anything that looks like a double? */
+ 	if (endptr == num || errno != 0)
+ 	{
+@@ -416,6 +422,12 @@ float8in_internal(char *num, char **endptr_p,
+ 	errno = 0;
+ 	val = strtod(num, &endptr);
+ 
++#ifdef __MVS__
++	/* z/OS strtod() drops the sign of a negative zero; restore it */
++	if (val == 0.0 && endptr != num && *num == '-')
++		val = -0.0;
++#endif
++
+ 	/* did we not see anything that looks like a double? */
+ 	if (endptr == num || errno != 0)
+ 	{
+@@ -2867,7 +2879,7 @@ dlgamma(PG_FUNCTION_ARGS)
+ 	 * On some platforms, lgamma() will not set errno but just return infinity
+ 	 * to report overflow, but it should never underflow.
+ 	 */
+-	if (errno == ERANGE || (isinf(result) && !isinf(arg1)))
++	if (!isinf(arg1) && (errno == ERANGE || isinf(result)))
+ 		float_overflow_error();
+ 
+ 	PG_RETURN_FLOAT8(result);

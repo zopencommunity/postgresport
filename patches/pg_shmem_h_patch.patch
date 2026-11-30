@@ -1,0 +1,16 @@
+diff --git a/src/include/storage/pg_shmem.h b/src/include/storage/pg_shmem.h
+index 5f7d4b8..3a678e8 100644
+--- a/src/include/storage/pg_shmem.h
++++ b/src/include/storage/pg_shmem.h
+@@ -72,7 +72,10 @@ extern PGDLLIMPORT void *ShmemProtectiveRegion;
+ #endif
+ extern PGDLLIMPORT void *UsedShmemSegAddr;
+ 
+-#if !defined(WIN32) && !defined(EXEC_BACKEND)
++#if defined(__MVS__)
++/* z/OS: anon_mmap() memory is not shared across fork(); use SysV shmem */
++#define DEFAULT_SHARED_MEMORY_TYPE SHMEM_TYPE_SYSV
++#elif !defined(WIN32) && !defined(EXEC_BACKEND)
+ #define DEFAULT_SHARED_MEMORY_TYPE SHMEM_TYPE_MMAP
+ #elif !defined(WIN32)
+ #define DEFAULT_SHARED_MEMORY_TYPE SHMEM_TYPE_SYSV

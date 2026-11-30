@@ -3,10 +3,13 @@ new file mode 100755
 index 00000000000..1d7eb32716e
 --- /dev/null
 +++ b/src/backend/access/common/file.c
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,73 @@
 +#undef ZOSLIB_USE_CLIB_LOCALE
 +#include <c++/support/ibm/locale_mgmt_aix.h>
 +#include <locale.h>
++#include <ctype.h>
++#include <wctype.h>
++#include <string.h>
 +#include <wchar.h>
 +#include <time.h>
 +int isalnum_l(int c, locale_t locale) { return isalnum(c); }

@@ -3,5 +3,48 @@ new file mode 100644
 index 00000000000..5b8810ed3d0
 --- /dev/null
 +++ b/src/include/port/zos.h
-@@ -0,0 +1 @@
-+//created empty file as postgres configure step requires the zos.h
+@@ -0,0 +1,44 @@
++/* z/OS port header: declarations for the *_l locale shims defined in
++ * src/backend/access/common/file.c */
++#ifndef PG_ZOS_H
++#define PG_ZOS_H
++
++#include <ctype.h>
++#include <locale.h>
++#include <string.h>
++#include <time.h>
++#include <wchar.h>
++#include <wctype.h>
++
++extern int isalnum_l(int c, locale_t locale);
++extern int isalpha_l(int c, locale_t locale);
++extern int isdigit_l(int c, locale_t locale);
++extern int isgraph_l(int c, locale_t locale);
++extern int islower_l(int c, locale_t locale);
++extern int isprint_l(int c, locale_t locale);
++extern int ispunct_l(int c, locale_t locale);
++extern int isspace_l(int c, locale_t locale);
++extern int isupper_l(int c, locale_t locale);
++extern int iswalnum_l(wchar_t wc, locale_t locale);
++extern int iswalpha_l(wchar_t wc, locale_t locale);
++extern int iswblank_l(wchar_t wc, locale_t locale);
++extern int iswlower_l(wchar_t wc, locale_t locale);
++extern int iswgraph_l(wchar_t wc, locale_t locale);
++extern int iswprint_l(wchar_t wc, locale_t locale);
++extern int iswpunct_l(wchar_t wc, locale_t locale);
++extern int iswspace_l(wchar_t wc, locale_t locale);
++extern int iswupper_l(wchar_t wc, locale_t locale);
++extern int iswdigit_l(wchar_t wc, locale_t locale);
++extern int toupper_l(int c, locale_t locale);
++extern int tolower_l(int c, locale_t locale);
++extern wint_t towupper_l(wint_t wc, locale_t locale);
++extern wint_t towlower_l(wint_t wc, locale_t locale);
++extern int strcoll_l(const char *s1, const char *s2, locale_t locale);
++extern size_t strxfrm_l(char *s1, const char *s2, size_t n, locale_t locale);
++extern size_t strftime_l(char *dst, size_t dstlen, const char *format, const struct tm *tm, locale_t locale);
++
++/* configure detects these by linking, but no system header declares them */
++#undef HAVE_POSIX_FALLOCATE
++#undef HAVE_BACKTRACE_SYMBOLS
++
++#endif							/* PG_ZOS_H */

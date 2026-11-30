@@ -2,7 +2,18 @@ diff --git a/src/backend/port/sysv_shmem.c b/src/backend/port/sysv_shmem.c
 index 197926d44f6..448bb36a039 100644
 --- a/src/backend/port/sysv_shmem.c
 +++ b/src/backend/port/sysv_shmem.c
-@@ -619,8 +619,12 @@ CreateAnonymousSegment(Size *size)
+@@ -38,6 +38,10 @@
+ #include "utils/guc_hooks.h"
+ #include "utils/pidfile.h"
+ 
++#ifdef __MVS__
++#include <zos-base.h>
++#endif
++
+ 
+ /*
+  * As of PostgreSQL 9.3, we normally allocate only a very small amount of
+@@ -619,8 +623,12 @@ CreateAnonymousSegment(Size *size)
  		if (allocsize % hugepagesize != 0)
  			allocsize += hugepagesize - (allocsize % hugepagesize);
  
@@ -15,7 +26,7 @@ index 197926d44f6..448bb36a039 100644
  		mmap_errno = errno;
  		if (huge_pages == HUGE_PAGES_TRY && ptr == MAP_FAILED)
  			elog(DEBUG1, "mmap(%zu) with MAP_HUGETLB failed, huge pages disabled: %m",
-@@ -643,8 +647,12 @@ CreateAnonymousSegment(Size *size)
+@@ -643,8 +654,12 @@ CreateAnonymousSegment(Size *size)
  		 * to non-huge pages.
  		 */
  		allocsize = *size;
@@ -28,7 +39,7 @@ index 197926d44f6..448bb36a039 100644
  		mmap_errno = errno;
  	}
  
-@@ -677,7 +685,14 @@ AnonymousShmemDetach(int status, Datum arg)
+@@ -677,7 +692,14 @@ AnonymousShmemDetach(int status, Datum arg)
  	/* Release anonymous shared memory block, if any. */
  	if (AnonymousShmem != NULL)
  	{
@@ -44,7 +55,7 @@ index 197926d44f6..448bb36a039 100644
  			elog(LOG, "munmap(%p, %zu) failed: %m",
  				 AnonymousShmem, AnonymousShmemSize);
  		AnonymousShmem = NULL;
-@@ -983,7 +998,14 @@ PGSharedMemoryDetach(void)
+@@ -983,7 +1005,14 @@ PGSharedMemoryDetach(void)
  
  	if (AnonymousShmem != NULL)
  	{

@@ -1,0 +1,14 @@
+diff --git a/src/include/port.h b/src/include/port.h
+index 3964d3b..4246fc6 100644
+--- a/src/include/port.h
++++ b/src/include/port.h
+@@ -558,7 +558,9 @@ extern int	wait_result_to_exit_code(int exit_status);
+ #define HAVE_POLL_H 1
+ #define HAVE_READLINK 1
+ #define HAVE_SETSID 1
++#ifndef __MVS__
+ #define HAVE_SHM_OPEN 1
++#endif
+ #define HAVE_SYMLINK 1
+ #endif
+ 

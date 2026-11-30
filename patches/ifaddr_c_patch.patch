@@ -1,0 +1,13 @@
+diff --git a/src/backend/libpq/ifaddr.c b/src/backend/libpq/ifaddr.c
+index 1303a45..9a18cce 100644
+--- a/src/backend/libpq/ifaddr.c
++++ b/src/backend/libpq/ifaddr.c
+@@ -278,7 +278,7 @@ pg_foreach_ifaddr(PgIfAddrCallback callback, void *cb_data)
+ 	free(ii);
+ 	return 0;
+ }
+-#elif HAVE_GETIFADDRS			/* && !WIN32 */
++#elif defined(HAVE_GETIFADDRS) && defined(HAVE_IFADDRS_H)	/* && !WIN32 */
+ 
+ #ifdef HAVE_IFADDRS_H
+ #include <ifaddrs.h>

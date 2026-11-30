@@ -1,0 +1,15 @@
+diff --git a/src/include/utils/datetime.h b/src/include/utils/datetime.h
+index 53a1c69..3e8e4ba 100644
+--- a/src/include/utils/datetime.h
++++ b/src/include/utils/datetime.h
+@@ -345,8 +345,8 @@ extern int	DecodeTimezoneAbbrev(int field, const char *lowtoken,
+ extern int	DecodeSpecial(int field, const char *lowtoken, int *val);
+ extern int	DecodeUnits(int field, const char *lowtoken, int *val);
+ 
+-extern int	DecodeTimezoneName(const char *tzname, int *offset, pg_tz **tz);
+-extern pg_tz *DecodeTimezoneNameToTz(const char *tzname);
++extern int	DecodeTimezoneName(const char *tzname_, int *offset, pg_tz **tz);
++extern pg_tz *DecodeTimezoneNameToTz(const char *tzname_);
+ 
+ extern int	DecodeTimezoneAbbrevPrefix(const char *str,
+ 									   int *offset, pg_tz **tz);

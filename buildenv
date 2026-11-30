@@ -15,8 +15,11 @@ export ZOPEN_DEV_TAG="REL_18_BETA1"
 ## Specify the default build line, either 'DEV' or 'STABLE' (default: STABLE)
 export ZOPEN_BUILD_LINE="DEV"
 
+## Make zoslib's locale.h define locale_t/newlocale/uselocale (required by pg_locale.h)
+export USE_ZOSLIB_LOCALE=1
+
 ## Required IF ZOPEN_BUILD_LINE='STABLE'
-export ZOPEN_STABLE_URL=""  # Specify the stable build URL (either git or tarball)
+export ZOPEN_STABLE_URL="https://github.com/postgres/postgres.git"  # Specify the stable build URL (either git or tarball)
 export ZOPEN_STABLE_DEPS="curl git make m4 perl autoconf automake help2man texinfo xz zlib openssl expat gettext gzip tar coreutils zoslib diffutils ncurses bash sed libpcre2 tar check_python gawk" # Specify the stable build dependencies.
 
 ## Required IF ZOPEN_BUILD_LINE='DEV'
@@ -57,11 +60,26 @@ zopen_check_results()
   pfx="$2"
   chk="$1/$2_check.log"
 
+  # PostgreSQL's 'make check' ends with either
+  #   "All N tests passed."  or  "F of N tests failed."
+  # If neither line is present the suite did not complete (for example
+  # temp-install failed), so report it as a failure.
+  total=0
+  failures=1
+  if grep -q "All [0-9]* tests passed" "${chk}" 2>/dev/null; then
+    total=$(grep "All [0-9]* tests passed" "${chk}" | tail -1 | sed 's/.*All \([0-9]*\) tests passed.*/\1/')
+    failures=0
+  elif grep -q "[0-9]* of [0-9]* tests failed" "${chk}" 2>/dev/null; then
+    line=$(grep "[0-9]* of [0-9]* tests failed" "${chk}" | tail -1)
+    failures=$(echo "${line}" | sed 's/.*[^0-9]\([0-9]*\) of [0-9]* tests failed.*/\1/')
+    total=$(echo "${line}" | sed 's/.*[^0-9]*[0-9]* of \([0-9]*\) tests failed.*/\1/')
+  fi
+
   # Echo the following information to gauge build health
-  echo "actualFailures:0"
-  echo "totalTests:1"
+  echo "actualFailures:${failures}"
+  echo "totalTests:${total}"
   echo "expectedFailures:0"
-  echo "expectedTotalTests:1"
+  echo "expectedTotalTests:${total}"
 }
 
 zopen_get_version()
@@ -76,10 +94,14 @@ zopen_get_version()
 ### Optional user-supplied functions for zopen-build
 ###
 
-#zopen_append_to_env() {
+zopen_append_to_env() {
   ## This function runs as part of generation of the .env file. The output of the
   ## function is appended to .env.
-#}
+  # The backend loadable modules are linked against postgres.x, so z/OS must be
+  # able to find the 'postgres' module at load time.
+  echo 'LIBPATH="${POSTGRES_HOME}/bin:$LIBPATH"'
+  echo 'export LIBPATH="$(deleteDuplicateEntries "$LIBPATH" ":")"'
+}
 
 #zopen_append_to_setup(){
   ## This function runs as part of generation of the setup.sh file. The output of
@@ -114,9 +136,16 @@ zopen_get_version()
   ## This function runs before the 'make' step of the build is run.
 #}
 
-#zopen_pre_check(){
+zopen_pre_check()
+{
   ## This function runs before the 'check' step of the build is run.
-#}
+  # 'make check' runs initdb from a temporary install. On z/OS the backend
+  # loadable modules and initdb resolve the 'postgres' module through LIBPATH,
+  # so point it at the temporary install's bin and lib directories.
+  # $1 is ZOPEN_INSTALL_DIR; the check runs from the source directory.
+  _tmp_inst="$(pwd)/tmp_install${1}"
+  export LIBPATH="${_tmp_inst}/bin:${_tmp_inst}/lib:${LIBPATH}"
+}
 
 #zopen_pre_configure(){
   ## This function runs before the 'configure' step of the build is run.
@@ -143,7 +172,7 @@ zopen_get_version()
 ### Optional build control variables
 ###
 
-export ZOPEN_EXTRA_CFLAGS="-mzos-target=zosv3r1 -DO_CLOEXEC=0 -UZOSLIB_USE_CLIB_LOCALE -D_OPEN_SYS_IF_EXT -fvisibility=default -O0 -g" ## C compiler flags to append to CFLAGS (defaults to '').
+export ZOPEN_EXTRA_CFLAGS="-mzos-target=zosv3r1 -DO_CLOEXEC=0 -UZOSLIB_USE_CLIB_LOCALE -D_OPEN_SYS_IF_EXT -fvisibility=default -g" ## C compiler flags to append to CFLAGS (defaults to '').
 export ZOPEN_EXTRA_CPPFLAGS="-ferror-limit=1000 -fPIC -m64" ## C,C++ pre-processor flags to append to CPPFLAGS (defaults to '')
 export ZOPEN_EXTRA_CXXFLAGS="-fPIC -m64" ## C++ compiler flags to append to CXXFLAGS (defaults to '')
 #export ZOPEN_EXTRA_LDFLAGS="" ## C,C++ linker flags to append to LDFLAGS (defaults to '')
@@ -154,12 +183,11 @@ export ZOPEN_EXTRA_CXXFLAGS="-fPIC -m64" ## C++ compiler flags to append to CXXF
 #export ZOPEN_CHECK_TIMEOUT="" ## Timeout limit in seconds for the check program (defaults to '12600' # 3.5 hours)
 #export ZOPEN_CLEAN_OPTS="" ## Options to pass to clean up  program (defaults to 'clean')
 #export ZOPEN_CONFIGURE_MINIMAL="" ## Configuration program will not be passed CFLAGS, LDFLAGS, CPPFLAGS options but will get them from env vars.
-export ZOPEN_CONFIGURE_OPTS="--prefix=/home/sravani/postgresbin --without-icu --without-readline  --disable-rpath --enable-debug" ## Options to pass to configuration program (defaults to '--prefix=')
-export ZOPEN_EXTRA_CONFIGURE_OPTS="--with-template=linux" ## Extra configure options to pass to configuration program. (defaults to '')
+export ZOPEN_EXTRA_CONFIGURE_OPTS="--without-icu --without-readline --disable-rpath --enable-debug" ## Extra configure options to pass to configuration program. (defaults to '')
 #export ZOPEN_INSTALL_OPTS="" ## Options to pass to installation program (defaults to 'install')
 #export ZOPEN_MAKE_MINIMAL="" ## Build program will not be passed CFLAGS, LDFLAGS, CPPFLAGS options but will get them from env vars.
 #export ZOPEN_MAKE_OPTS="" ## Options to pass to build program (defaults to '-j')
-#export ZOPEN_PATCH_DIR="" ## Specify directory from which patches should be applied.
+export ZOPEN_PATCH_DIR="patches" ## Specify directory from which patches should be applied.
 
 
 ###
